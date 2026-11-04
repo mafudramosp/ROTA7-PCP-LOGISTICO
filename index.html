@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<!--ROTA7_BUILD:V232--><!-- marca de build lida pela verificação de versão; precisa ficar nos primeiros bytes do arquivo -->
+<!--ROTA7_BUILD:V233--><!-- marca de build lida pela verificação de versão; precisa ficar nos primeiros bytes do arquivo -->
 <!-- PWA Meta Tags -->
 <meta name="application-name" content="ROTA7 - PCP Logistico">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -6300,14 +6300,22 @@ document.addEventListener('click',function(e){
 var USAR_SHEETS = true;
 var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby4Si2hISPctQGbopa_nseae3JZVfk4yT_GKqkyiH_rAvSPtiA8jujXVr6vMjitoduGIA/exec';
 var EMAIL_TO = 'kaique.souza@tragetta.com.br,patrick.ramos@tragetta.com.br,trafegocentral@tragetta.com.br,francisco.lemos@tragetta.com.br,julio.lemos@tragetta.com.br';
-var SB_URL = 'https://jvxpzqvmyqhbgkdldehb.supabase.co/rest/v1';
-var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp2eHB6cXZteXFoYmdrZGxkZWhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5NTI4NDYsImV4cCI6MjEwNDUyODg0Nn0.LiJ4f21-UOh7IVbE6mYyWSmlV3lbM1dGDxvHQTzC8SA';
+// V233 — projeto novo do Supabase (plano pago) + chave PUBLICÁVEL (sb_publishable_).
+// Projeto anterior, para voltar se precisar:
+//   SB_URL = 'https://jvxpzqvmyqhbgkdldehb.supabase.co/rest/v1'
+//   SB_KEY = chave anon JWT antiga (começa com 'eyJ')
+var SB_URL = 'https://yntfhsutwcmvusomsdyb.supabase.co/rest/v1';
+var SB_KEY = 'sb_publishable_oXHljPD5foKYMEXHlG8z1g_aWnPhgcm';
+// A chave publicável NÃO é um JWT: vai só no cabeçalho "apikey". Se for também
+// em "Authorization: Bearer", o Supabase tenta lê-la como JWT e recusa a
+// requisição ("Invalid JWT"). A chave antiga (JWT) continuava indo nos dois.
+var SB_KEY_EH_JWT = /^eyJ/.test(SB_KEY);
 var SB_HEADERS = {
   'apikey': SB_KEY,
-  'Authorization': 'Bearer ' + SB_KEY,
   'Content-Type': 'application/json',
   'Prefer': 'return=representation'
 };
+if (SB_KEY_EH_JWT) SB_HEADERS['Authorization'] = 'Bearer ' + SB_KEY;
 
 // ══════════════════════════════════════════════════════════════════════
 // V151 — ECONOMIA DE BANDA (plano gratuito do Supabase: 5 GB/mês)
@@ -6372,7 +6380,7 @@ var _sbLeiturasEvitadas = 0;
 // se atualizam sozinhas — exatamente o caso que motivou tudo isto.
 // ══════════════════════════════════════════════════════════════════════
 
-var ROTA7_VERSAO = 'V232';
+var ROTA7_VERSAO = 'V233';
 var VER_AUTO_RELOAD = true;          // false = só avisa, nunca recarrega sozinho
 var _VER_INTERVALO_MS = 300000;      // consulta a cada 5 min
 var _VER_OCIOSIDADE_MS = 120000;     // 2 min sem interação = tela ociosa
@@ -6667,7 +6675,7 @@ function _verIniciar() {
 }
 
 function _sbCabecalhoLeitura() {
-  return { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+  return SB_KEY_EH_JWT ? { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } : { 'apikey': SB_KEY }; // V233
 }
 
 // V162 — lê o "valor" de UMA chave por REST. Existe para que o Realtime não
@@ -6708,7 +6716,31 @@ function _sbLerValorChave(chave) {
 // intacto — inclusive as células dos Acompanhamentos e a tabela programados.
 (function() {
   var _fetchOriginal = window.fetch.bind(window);
+  // V233 — vários pontos do app montam o cabeçalho na mão com
+  // 'Authorization': 'Bearer ' + SB_KEY. Com a chave publicável isso derruba a
+  // requisição, então ele é retirado aqui, num lugar só, para tudo que vai ao
+  // Supabase. O "apikey" continua indo. Com chave JWT nada muda.
+  var _sbHostV233 = (function(){ try { return new URL(SB_URL).host; } catch (e) { return ''; } })();
+  function _sbTirarBearerPublicavel(url, opts) {
+    try {
+      if (SB_KEY_EH_JWT || !opts || !opts.headers || !_sbHostV233) return opts;
+      if (String(url || '').indexOf(_sbHostV233) < 0) return opts;
+      var h = opts.headers, alvo = 'Bearer ' + SB_KEY;
+      if (typeof Headers !== 'undefined' && h instanceof Headers) {
+        if (h.get('Authorization') !== alvo) return opts;
+        var nh = new Headers(h); nh.delete('Authorization');
+        return Object.assign({}, opts, { headers: nh });
+      }
+      var achou = false, copia = {};
+      Object.keys(h).forEach(function(k) {
+        if (k.toLowerCase() === 'authorization' && h[k] === alvo) { achou = true; return; }
+        copia[k] = h[k];
+      });
+      return achou ? Object.assign({}, opts, { headers: copia }) : opts;
+    } catch (e) { return opts; }
+  }
   window.fetch = function(url, opts) {
+    opts = _sbTirarBearerPublicavel(url, opts); // V233
     try {
       var u = String(url || '');
       if (opts && opts.method === 'POST' && u.indexOf('/configuracoes') >= 0 && opts.body) {
