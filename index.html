@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<!--ROTA7_BUILD:V234--><!-- marca de build lida pela verificação de versão; precisa ficar nos primeiros bytes do arquivo -->
+<!--ROTA7_BUILD:V235--><!-- marca de build lida pela verificação de versão; precisa ficar nos primeiros bytes do arquivo -->
 <!-- PWA Meta Tags -->
 <meta name="application-name" content="ROTA7 - PCP Logistico">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -6304,7 +6304,7 @@ var EMAIL_TO = 'kaique.souza@tragetta.com.br,patrick.ramos@tragetta.com.br,trafe
 // Projeto anterior, para voltar se precisar:
 //   SB_URL = 'https://jvxpzqvmyqhbgkdldehb.supabase.co/rest/v1'
 //   SB_KEY = chave anon JWT antiga (começa com 'eyJ')
-var SB_URL = 'https://yntfhsutwcmvusomsdyb.supabase.co/rest/v1';
+var SB_URL = 'https://jvxpzqvmyqhbgkdldehb.supabase.co/rest/v1'; // V235 — de volta ao projeto jvxpzqvmyqhbgkdldehb (V233/V234 usavam yntfhsutwcmvusomsdyb)
 var SB_KEY = 'sb_publishable_a7Glv1KNIPGI5b7C-eET_g_bvJ8Wvql'; // V234 — chave publicável nova (a anterior: sb_publishable_oXHljPD5...)
 // A chave publicável NÃO é um JWT: vai só no cabeçalho "apikey". Se for também
 // em "Authorization: Bearer", o Supabase tenta lê-la como JWT e recusa a
@@ -6380,7 +6380,7 @@ var _sbLeiturasEvitadas = 0;
 // se atualizam sozinhas — exatamente o caso que motivou tudo isto.
 // ══════════════════════════════════════════════════════════════════════
 
-var ROTA7_VERSAO = 'V234';
+var ROTA7_VERSAO = 'V235';
 var VER_AUTO_RELOAD = true;          // false = só avisa, nunca recarrega sozinho
 var _VER_INTERVALO_MS = 300000;      // consulta a cada 5 min
 var _VER_OCIOSIDADE_MS = 120000;     // 2 min sem interação = tela ociosa
