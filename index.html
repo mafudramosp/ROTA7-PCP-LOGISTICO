@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<!--ROTA7_BUILD:V235--><!-- marca de build lida pela verificação de versão; precisa ficar nos primeiros bytes do arquivo -->
+<!--ROTA7_BUILD:V236--><!-- marca de build lida pela verificação de versão; precisa ficar nos primeiros bytes do arquivo -->
 <!-- PWA Meta Tags -->
 <meta name="application-name" content="ROTA7 - PCP Logistico">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5243,7 +5243,16 @@ function _histRelOutPesoTurnoCustom(turnoAlvo) {
     if (isNaN(d.getTime())) return;
     if (janela ? !_gvDataDentroDaJanela(d, janela) : d.toLocaleDateString('pt-BR') !== hojeStr) return;
     var horaStr = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-    if (_gvTurnoCustomOut(horaStr) !== turnoAlvo) return;
+    // V236 — cada impressão fica no turno OFICIAL em que foi feita, a mesma régua
+    // dos cards "Peso Nº Turno" do Histórico de Relatório OUT (06:01 / 15:01 /
+    // 22:31). Com a régua do Painel (1º Turno só a partir de 06:40), o que o
+    // 1º Turno imprimia entre 06:01 e 06:39 caía no 3º Turno e o card mostrava
+    // só uma parte. Sábado e domingo seguem a régua de fim de semana do Painel.
+    // Mesma correção feita no lado IN na V220.
+    var minImp = d.getHours() * 60 + d.getMinutes();
+    var turnoImp = (typeof _gvTurnoFimDeSemana === 'function') ? _gvTurnoFimDeSemana(minImp, d.getDay(), d) : null;
+    if (!turnoImp) turnoImp = (typeof _hroTurnoClassificar === 'function') ? _hroTurnoClassificar(horaStr) : _gvTurnoCustomOut(horaStr);
+    if (turnoImp !== turnoAlvo) return;
     total += parseFloat(String(s.pesoTotal).replace(/\./g, '').replace(',', '.')) || 0;
   });
   return total;
@@ -6380,7 +6389,7 @@ var _sbLeiturasEvitadas = 0;
 // se atualizam sozinhas — exatamente o caso que motivou tudo isto.
 // ══════════════════════════════════════════════════════════════════════
 
-var ROTA7_VERSAO = 'V235';
+var ROTA7_VERSAO = 'V236';
 var VER_AUTO_RELOAD = true;          // false = só avisa, nunca recarrega sozinho
 var _VER_INTERVALO_MS = 300000;      // consulta a cada 5 min
 var _VER_OCIOSIDADE_MS = 120000;     // 2 min sem interação = tela ociosa
